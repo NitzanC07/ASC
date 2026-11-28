@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>בחירה בין שתי אפשרויות - תקשורת נגישה</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Heebo & Assistant for clean, clear Hebrew typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Heebo', 'Assistant', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Animations for celebratory feedback */
+        @keyframes pulseGlow {
+            0%, 100% {
+                transform: scale(1.03);
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7), 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+            }
+            50% {
+                transform: scale(1.06);
+                box-shadow: 0 0 0 22px rgba(250, 204, 21, 0), 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+            }
+        }
+
+        @keyframes floatStar {
+            0% {
+                opacity: 0;
+                transform: translateY(15px) scale(0.5) rotate(0deg);
+            }
+            30% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-90px) scale(1.3) rotate(45deg);
+            }
+        }
+
+        .selected-card-celebration {
+            animation: pulseGlow 1.8s infinite ease-in-out;
+        }
+
+        .star-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: floatStar 1.6s ease-out forwards;
+            font-size: 2.5rem;
+            z-index: 40;
+        }
+
+        /* High Contrast Dark Room (Snoezelen) Theme Overrides */
+        body.dark-room {
+            background-color: #000000 !important;
+            color: #ffffff !important;
+        }
+
+        body.dark-room .header-bar {
+            background-color: #0a0a0a !important;
+            border-bottom: 2px solid #262626 !important;
+        }
+
+        body.dark-room .question-banner {
+            color: #fde047 !important;
+            text-shadow: 0 0 18px rgba(253, 224, 71, 0.45);
+        }
+
+        /* Dwell progress bar animation */
+        .dwell-progress {
+            transition: width linear;
+        }
+
+        /* Custom subtle scrollbar for teacher settings modal */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- Top Minimalist Header for Teacher Controls -->
+    <header class="header-bar w-full bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between z-30 shadow-sm">
+        <div class="flex items-center gap-3">
+            <button id="btn-open-settings" type="button" class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm sm:text-base shadow-md transition-all cursor-pointer" title="הגדרות למורה">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span>הגדרות למורה</span>
+            </button>
+
+            <button id="btn-quick-dark" type="button" class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-amber-300 font-bold text-sm sm:text-base shadow-md transition-all cursor-pointer" title="החלף מצב חדר חושך">
+                <i data-lucide="moon" class="w-5 h-5"></i>
+                <span class="hidden sm:inline" id="quick-dark-label">חדר חושך</span>
+            </button>
+        </div>
+
+        <div class="text-center hidden md:block">
+            <span class="text-xs font-bold tracking-wider uppercase text-slate-400">כלי תקשורת ובחירה • חינוך מיוחד</span>
+        </div>
+
+        <div>
+            <button id="btn-reset-top" type="button" class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm sm:text-base shadow-md transition-all cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                <span>בחירה חדשה</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Interactive Choice Area -->
+    <main class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 relative overflow-hidden">
+        
+        <!-- Optional Question Prompt Banner -->
+        <div id="question-container" class="w-full max-w-5xl text-center mb-4 sm:mb-8 transition-all">
+            <h1 id="display-question" class="question-banner text-2xl sm:text-4xl md:text-5xl font-black text-slate-800 tracking-tight leading-tight">
+                מה נבחר עכשיו?
+            </h1>
+        </div>
+
+        <!-- Two Choice Cards Container -->
+        <div id="cards-grid" class="w-full max-w-6xl flex-1 max-h-[68vh] grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 items-stretch justify-center relative">
+            
+            <!-- Card 1 (Right side in RTL) -->
+            <button id="choice-card-0" type="button" tabindex="1" aria-label="אפשרות 1"
+                class="choice-card group relative flex flex-col items-center justify-center rounded-[2.5rem] border-[6px] p-6 sm:p-10 shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-8 focus:ring-yellow-400 overflow-hidden">
+                
+                <!-- Dwell Progress Overlay -->
+                <div id="dwell-bar-0" class="dwell-progress absolute bottom-0 right-0 h-4 bg-yellow-400 w-0 z-20"></div>
+
+                <!-- Visual Media (Emoji or Uploaded Photo) -->
+                <div id="card-visual-0" class="flex-1 flex items-center justify-center w-full max-h-[55%] mb-4 transition-transform duration-300 group-hover:scale-105">
+                    <span class="text-8xl sm:text-9xl md:text-[10rem] leading-none select-none">🎸</span>
+                </div>
+
+                <!-- Card Label -->
+                <div id="card-label-0" class="text-4xl sm:text-5xl md:text-6xl font-black tracking-wide text-center leading-tight">
+                    גיטרה
+                </div>
+
+                <!-- Selected Badge (Hidden until chosen) -->
+                <div id="selected-badge-0" class="hidden mt-4 px-6 py-2 rounded-full bg-yellow-400 text-slate-950 font-black text-xl sm:text-2xl shadow-lg items-center gap-2">
+                    <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    <span>הבחירה שלי!</span>
+                </div>
+            </button>
+
+            <!-- Card 2 (Left side in RTL) -->
+            <button id="choice-card-1" type="button" tabindex="2" aria-label="אפשרות 2"
+                class="choice-card group relative flex flex-col items-center justify-center rounded-[2.5rem] border-[6px] p-6 sm:p-10 shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-8 focus:ring-yellow-400 overflow-hidden">
+                
+                <!-- Dwell Progress Overlay -->
+                <div id="dwell-bar-1" class="dwell-progress absolute bottom-0 right-0 h-4 bg-yellow-400 w-0 z-20"></div>
+
+                <!-- Visual Media (Emoji or Uploaded Photo) -->
+                <div id="card-visual-1" class="flex-1 flex items-center justify-center w-full max-h-[55%] mb-4 transition-transform duration-300 group-hover:scale-105">
+                    <span class="text-8xl sm:text-9xl md:text-[10rem] leading-none select-none">🥁</span>
+                </div>
+
+                <!-- Card Label -->
+                <div id="card-label-1" class="text-4xl sm:text-5xl md:text-6xl font-black tracking-wide text-center leading-tight">
+                    תוף
+                </div>
+
+                <!-- Selected Badge (Hidden until chosen) -->
+                <div id="selected-badge-1" class="hidden mt-4 px-6 py-2 rounded-full bg-yellow-400 text-slate-950 font-black text-xl sm:text-2xl shadow-lg items-center gap-2">
+                    <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    <span>הבחירה שלי!</span>
+                </div>
+            </button>
+
+        </div>
+
+        <!-- Bottom Action Bar after Choice is Made -->
+        <div id="post-choice-controls" class="hidden mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-4 z-30">
+            <button id="btn-replay-feedback" type="button" class="flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black text-lg sm:text-xl shadow-lg transition-all cursor-pointer">
+                <i data-lucide="volume-2" class="w-6 h-6"></i>
+                <span>השמע שוב</span>
+            </button>
+            <button id="btn-new-choice" type="button" class="flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-lg sm:text-xl shadow-lg transition-all cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-6 h-6"></i>
+                <span>המשך לבחירה חדשה</span>
+            </button>
+        </div>
+
+        <!-- Subtle Accessibility Hint Footer -->
+        <div class="mt-4 text-center text-xs sm:text-sm opacity-60 font-medium">
+            תומך במגע, מקשי חצים (ימין / שמאל), מקשים 1 / 2 ומתגים חיצוניים
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TEACHER SETTINGS MODAL                                                -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white text-slate-900 w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+            
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i data-lucide="sliders" class="w-6 h-6"></i>
+                    <h2 class="text-xl sm:text-2xl font-black">הגדרות והתאמה אישית למורה</h2>
+                </div>
+                <button id="btn-close-settings" type="button" class="p-2 rounded-xl hover:bg-indigo-500 transition-colors cursor-pointer" title="סגור">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+                
+                <!-- Quick Templates / Presets -->
+                <section class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <h3 class="text-base font-black text-slate-800 mb-3 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
+                        <span>תבניות מוכנות לשיעור (לחיצה מהירה):</span>
+                    </h3>
+                    <div id="presets-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </section>
+
+                <!-- Question Text -->
+                <div>
+                    <label for="input-question" class="block text-sm font-bold text-slate-700 mb-1.5">שאלת הבחירה בראש המסך (ניתן להשאיר ריק):</label>
+                    <input type="text" id="input-question" placeholder="לדוגמה: איזה כלי נגינה נבחר?" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-lg font-bold">
+                </div>
+
+                <!-- Two Options Editors -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    
+                    <!-- Option 1 Editor (Right) -->
+                    <div class="p-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 space-y-4">
+                        <h4 class="font-black text-lg text-indigo-900 border-b border-indigo-200 pb-2">
+                            אפשרות 1 (צד ימין)
+                        </h4>
+                        
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">טקסט הכרטיס:</label>
+                            <input type="text" id="edit-label-1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-lg font-bold bg-white">
+                        </div>
+
+                        <!-- Voice Recording Section for Option 1 -->
+                        <div class="bg-white p-3 rounded-xl border border-indigo-200 space-y-2">
+                            <label class="block text-sm font-bold text-slate-700">הקלטה קולית אישית של המורה:</label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="btn-record-1" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition-all shadow-sm cursor-pointer">
+                                    <i data-lucide="mic" class="w-4 h-4"></i>
+                                    <span id="record-text-1">הקלט קול</span>
+                                </button>
+                                <button type="button" id="btn-play-rec-1" class="hidden items-center gap-1 px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-sm font-bold transition-all cursor-pointer">
+                                    <i data-lucide="play" class="w-4 h-4"></i>
+                                    <span>האזן</span>
+                                </button>
+                                <button type="button" id="btn-del-rec-1" class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all cursor-pointer" title="מחק הקלטה">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p id="rec-status-1" class="text-xs text-slate-500">לא נשמרה הקלטה (יושמע קול אוטומטי)</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">בחר סמל / אימוג'י:</label>
+                            <div id="emoji-picker-1" class="grid grid-cols-6 gap-1.5 bg-white p-2 rounded-xl border border-slate-200">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">או העלה תמונה אישית מהמכשיר:</label>
+                            <div class="flex items-center gap-2">
+                                <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer text-sm font-bold text-slate-700">
+                                    <i data-lucide="image-plus" class="w-4 h-4 text-indigo-600"></i>
+                                    <span>בחר / צלם תמונה</span>
+                                    <input type="file" id="upload-img-1" accept="image/*" class="hidden">
+                                </label>
+                                <button type="button" id="clear-img-1" class="hidden px-3 py-2 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200 text-xs font-bold cursor-pointer">
+                                    הסר תמונה
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">צבע רקע ומסגרת:</label>
+                            <div id="color-picker-1" class="flex items-center gap-2">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Option 2 Editor (Left) -->
+                    <div class="p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-4">
+                        <h4 class="font-black text-lg text-amber-900 border-b border-amber-200 pb-2">
+                            אפשרות 2 (צד שמאל)
+                        </h4>
+                        
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">טקסט הכרטיס:</label>
+                            <input type="text" id="edit-label-2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-lg font-bold bg-white">
+                        </div>
+
+                        <!-- Voice Recording Section for Option 2 -->
+                        <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
+                            <label class="block text-sm font-bold text-slate-700">הקלטה קולית אישית של המורה:</label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="btn-record-2" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition-all shadow-sm cursor-pointer">
+                                    <i data-lucide="mic" class="w-4 h-4"></i>
+                                    <span id="record-text-2">הקלט קול</span>
+                                </button>
+                                <button type="button" id="btn-play-rec-2" class="hidden items-center gap-1 px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-sm font-bold transition-all cursor-pointer">
+                                    <i data-lucide="play" class="w-4 h-4"></i>
+                                    <span>האזן</span>
+                                </button>
+                                <button type="button" id="btn-del-rec-2" class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-all cursor-pointer" title="מחק הקלטה">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p id="rec-status-2" class="text-xs text-slate-500">לא נשמרה הקלטה (יושמע קול אוטומטי)</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">בחר סמל / אימוג'י:</label>
+                            <div id="emoji-picker-2" class="grid grid-cols-6 gap-1.5 bg-white p-2 rounded-xl border border-slate-200">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">או העלה תמונה אישית מהמכשיר:</label>
+                            <div class="flex items-center gap-2">
+                                <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer text-sm font-bold text-slate-700">
+                                    <i data-lucide="image-plus" class="w-4 h-4 text-amber-600"></i>
+                                    <span>בחר / צלם תמונה</span>
+                                    <input type="file" id="upload-img-2" accept="image/*" class="hidden">
+                                </label>
+                                <button type="button" id="clear-img-2" class="hidden px-3 py-2 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200 text-xs font-bold cursor-pointer">
+                                    הסר תמונה
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1">צבע רקע ומסגרת:</label>
+                            <div id="color-picker-2" class="flex items-center gap-2">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Accessibility & Sensory Feedback Settings -->
+                <section class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <h3 class="text-base font-black text-slate-800 flex items-center gap-2">
+                        <i data-lucide="accessibility" class="w-5 h-5 text-indigo-600"></i>
+                        <span>נגישות, תאורה ומשוב חושי:</span>
+                    </h3>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        
+                        <!-- Sound Type -->
+                        <div>
+                            <label for="select-feedback-sound" class="block text-sm font-bold text-slate-700 mb-1">סוג משוב קולי:</label>
+                            <select id="select-feedback-sound" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-medium">
+                                <option value="both">הקלטת מורה / הקראה + צליל נגינה</option>
+                                <option value="tts">הקלטת מורה / הקראה בלבד</option>
+                                <option value="chime">צליל מוזיקלי נעים בלבד</option>
+                                <option value="silent">ללא צליל (חזותי בלבד - לנגינה חיה)</option>
+                            </select>
+                        </div>
+
+                        <!-- Dwell / Hold Time -->
+                        <div>
+                            <label for="select-dwell-time" class="block text-sm font-bold text-slate-700 mb-1">השהיית לחיצה (מניעת לחיצה מקרית):</label>
+                            <select id="select-dwell-time" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-medium">
+                                <option value="0">לחיצה מיידית (ללא השהיה)</option>
+                                <option value="800">0.8 שניות (השהיה קצרה)</option>
+                                <option value="1500">1.5 שניות (השהיה בינונית)</option>
+                                <option value="2500">2.5 שניות (השהיה ארוכה)</option>
+                            </select>
+                        </div>
+
+                        <!-- Auto Reset Timer -->
+                        <div>
+                            <label for="select-auto-reset" class="block text-sm font-bold text-slate-700 mb-1">איפוס אוטומטי לאחר בחירה:</label>
+                            <select id="select-auto-reset" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-medium">
+                                <option value="0">ידני (המורה לוחץ "בחירה חדשה")</option>
+                                <option value="5000">אחרי 5 שניות</option>
+                                <option value="10000">אחרי 10 שניות</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dark Room Mode Switch -->
+                    <div class="pt-2 flex items-center justify-between border-t border-slate-200">
+                        <div>
+                            <span class="font-bold text-slate-800 block">מצב חדר חושך / ניגודיות גבוהה (Snoezelen)</span>
+                            <span class="text-xs text-slate-500">רקע שחור מוחלט ומסגרות זוהרות להפחתת עומס חזותי</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-dark-room" class="sr-only peer">
+                            <div class="w-14 h-8 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:right-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-100 border-t border-slate-200 flex items-center justify-end gap-3">
+                <button id="btn-save-settings" type="button" class="px-8 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-lg shadow-lg transition-all cursor-pointer">
+                    שמור והתחל בפעילות
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. INITIAL STATE & PRESETS DATA
+        // =========================================================================
+        const COLOR_THEMES = {
+            blue: {
+                name: 'כחול',
+                swatch: 'bg-blue-500',
+                light: 'bg-blue-50 border-blue-500 text-blue-950 hover:bg-blue-100',
+                dark: 'bg-black border-cyan-400 text-cyan-300 shadow-[0_0_25px_rgba(34,211,238,0.25)]'
+            },
+            yellow: {
+                name: 'צהוב',
+                swatch: 'bg-amber-400',
+                light: 'bg-amber-50 border-amber-500 text-amber-950 hover:bg-amber-100',
+                dark: 'bg-black border-yellow-400 text-yellow-300 shadow-[0_0_25px_rgba(250,204,21,0.25)]'
+            },
+            green: {
+                name: 'ירוק',
+                swatch: 'bg-emerald-500',
+                light: 'bg-emerald-50 border-emerald-500 text-emerald-950 hover:bg-emerald-100',
+                dark: 'bg-black border-emerald-400 text-emerald-300 shadow-[0_0_25px_rgba(52,211,153,0.25)]'
+            },
+            red: {
+                name: 'אדום',
+                swatch: 'bg-rose-500',
+                light: 'bg-rose-50 border-rose-500 text-rose-950 hover:bg-rose-100',
+                dark: 'bg-black border-rose-400 text-rose-300 shadow-[0_0_25px_rgba(251,113,133,0.25)]'
+            },
+            purple: {
+                name: 'סגול',
+                swatch: 'bg-purple-500',
+                light: 'bg-purple-50 border-purple-500 text-purple-950 hover:bg-purple-100',
+                dark: 'bg-black border-fuchsia-400 text-fuchsia-300 shadow-[0_0_25px_rgba(232,121,249,0.25)]'
+            }
+        };
+
+        const EMOJI_LIBRARY = [
+            '🎸', '🥁', '🔔', '🎶', '🎤', '🎹',
+            '✅', '❌', '👍', '✋', '➕', '🛑',
+            '☀️', '🌙', '🌈', '✨', '🌸', '🌊',
+            '😊', '😴', '❤️', '🧸', '💧', '🍎'
+        ];
+
+        const LESSON_PRESETS = [
+            {
+                title: 'כלי נגינה',
+                question: 'איזה כלי נגינה נבחר?',
+                opt1: { label: 'גיטרה', emoji: '🎸', color: 'blue', image: null },
+                opt2: { label: 'תוף', emoji: '🥁', color: 'yellow', image: null }
+            },
+            {
+                title: 'כן / לא',
+                question: 'מה התשובה שלך?',
+                opt1: { label: 'כן', emoji: '✅', color: 'green', image: null },
+                opt2: { label: 'לא', emoji: '❌', color: 'red', image: null }
+            },
+            {
+                title: 'עוד / מספיק',
+                question: 'נמשיך לנגן?',
+                opt1: { label: 'עוד', emoji: '➕', color: 'blue', image: null },
+                opt2: { label: 'מספיק', emoji: '✋', color: 'yellow', image: null }
+            },
+            {
+                title: 'שיר שמח / שקט',
+                question: 'איזה שיר נשיר עכשיו?',
+                opt1: { label: 'שיר שמח', emoji: '☀️', color: 'yellow', image: null },
+                opt2: { label: 'שיר שקט', emoji: '🌙', color: 'purple', image: null }
+            },
+            {
+                title: 'גירוי חושי',
+                question: 'איזו תחושה נבחר?',
+                opt1: { label: 'אור צבעוני', emoji: '🌈', color: 'purple', image: null },
+                opt2: { label: 'מגע רך', emoji: '🌸', color: 'green', image: null }
+            }
+        ];
+
+        // Default application state
+        let state = {
+            question: 'איזה כלי נגינה נבחר?',
+            darkRoomMode: false,
+            feedbackSound: 'both', // 'both' | 'tts' | 'chime' | 'silent'
+            dwellTime: 0,          // ms to hold before triggering selection
+            autoResetTime: 0,      // ms before auto resetting after selection
+            selectedIndex: null,   // null | 0 | 1
+            options: [
+                { label: 'גיטרה', emoji: '🎸', color: 'blue', image: null, audio: null },
+                { label: 'תוף', emoji: '🥁', color: 'yellow', image: null, audio: null }
+            ]
+        };
+
+        // Load saved configuration from localStorage if available
+        try {
+            const saved = localStorage.getItem('hospital_choice_app_v1');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                state = { ...state, ...parsed, selectedIndex: null };
+            }
+        } catch (e) {
+            console.warn('Could not load saved settings:', e);
+        }
+
+        function saveState() {
+            try {
+                const toSave = { ...state, selectedIndex: null };
+                localStorage.setItem('hospital_choice_app_v1', JSON.stringify(toSave));
+            } catch (e) {
+                console.warn('Could not save settings (e.g. quota exceeded):', e);
+            }
+        }
+
+        // =========================================================================
+        // 2. AUDIO ENGINE (Web Audio API Chimes + Teacher Voice + Hebrew TTS)
+        // =========================================================================
+        let audioCtx = null;
+        let activeVoiceAudio = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Plays a warm, pleasant musical harp/chime chord
+        function playCelebrationChime(optionIndex) {
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                // Distinct pleasant musical intervals for Option 1 (C Major) vs Option 2 (G Major)
+                const frequencies = optionIndex === 0
+                    ? [261.63, 329.63, 392.00, 523.25] // C4, E4, G4, C5
+                    : [293.66, 369.99, 440.00, 587.33]; // D4, F#4, A4, D5
+
+                frequencies.forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.08);
+
+                    gain.gain.setValueAtTime(0.001, now + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.08 + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 1.1);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now + i * 0.08);
+                    osc.stop(now + i * 0.08 + 1.15);
+                });
+            } catch (err) {
+                console.warn('Web Audio chime error:', err);
+            }
+        }
+
+        // Plays teacher's recorded voice or falls back to Hebrew TTS
+        function playVoiceOrTTS(optionObj) {
+            // Stop any currently playing audio or speech
+            if (activeVoiceAudio) {
+                activeVoiceAudio.pause();
+                activeVoiceAudio.currentTime = 0;
+                activeVoiceAudio = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+
+            // If the teacher recorded a custom voice clip for this option, play it!
+            if (optionObj.audio) {
+                try {
+                    activeVoiceAudio = new Audio(optionObj.audio);
+                    activeVoiceAudio.play().catch(err => console.warn('Audio playback error:', err));
+                    return;
+                } catch (e) {
+                    console.warn('Failed to play recorded audio, falling back to TTS:', e);
+                }
+            }
+
+            // Fallback to Hebrew Text-to-Speech
+            if (!('speechSynthesis' in window)) return;
+            try {
+                const utterance = new SpeechSynthesisUtterance(`בחרת ב${optionObj.label}`);
+                utterance.lang = 'he-IL';
+                utterance.rate = 0.92;
+                utterance.pitch = 1.08;
+
+                const voices = window.speechSynthesis.getVoices();
+                const hebrewVoice = voices.find(v => v.lang.includes('he') || v.lang.includes('iw'));
+                if (hebrewVoice) {
+                    utterance.voice = hebrewVoice;
+                }
+
+                window.speechSynthesis.speak(utterance);
+            } catch (err) {
+                console.warn('Speech synthesis error:', err);
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        function triggerAuditoryFeedback(index) {
+            const optionObj = state.options[index];
+            const mode = state.feedbackSound;
+
+            if (mode === 'silent') return;
+
+            if (mode === 'chime') {
+                playCelebrationChime(index);
+            } else if (mode === 'tts') {
+                playVoiceOrTTS(optionObj);
+            } else if (mode === 'both') {
+                playCelebrationChime(index);
+                setTimeout(() => playVoiceOrTTS(optionObj), 350);
+            }
+        }
+
+        // =========================================================================
+        // 3. VISUAL FEEDBACK & RENDERING
+        // =========================================================================
+        let autoResetTimerId = null;
+
+        function spawnCelebrationStars(cardElement) {
+            const rect = cardElement.getBoundingClientRect();
+            const stars = ['⭐', '✨', '🌟', '💫'];
+
+            for (let i = 0; i < 10; i++) {
+                const star = document.createElement('div');
+                star.className = 'star-particle';
+                star.textContent = stars[i % stars.length];
+
+                const randomX = rect.left + Math.random() * rect.width;
+                const randomY = rect.top + rect.height * (0.3 + Math.random() * 0.5);
+
+                star.style.left = `${randomX}px`;
+                star.style.top = `${randomY}px`;
+                star.style.animationDelay = `${Math.random() * 0.35}s`;
+
+                document.body.appendChild(star);
+                setTimeout(() => star.remove(), 2000);
+            }
+        }
+
+        function renderApp() {
+            // 1. Dark Room Theme
+            if (state.darkRoomMode) {
+                document.body.classList.add('dark-room');
+                document.getElementById('quick-dark-label').textContent = 'מצב רגיל';
+            } else {
+                document.body.classList.remove('dark-room');
+                document.getElementById('quick-dark-label').textContent = 'חדר חושך';
+            }
+
+            // 2. Question Banner
+            const questionEl = document.getElementById('display-question');
+            const questionContainer = document.getElementById('question-container');
+            if (state.question && state.question.trim() !== '') {
+                questionEl.textContent = state.question;
+                questionContainer.classList.remove('hidden');
+            } else {
+                questionContainer.classList.add('hidden');
+            }
+
+            // 3. Render Both Cards
+            const cardsGrid = document.getElementById('cards-grid');
+            const postControls = document.getElementById('post-choice-controls');
+
+            if (state.selectedIndex !== null) {
+                cardsGrid.classList.remove('md:grid-cols-2');
+                cardsGrid.classList.add('grid-cols-1', 'max-w-3xl');
+                postControls.classList.remove('hidden');
+            } else {
+                cardsGrid.classList.add('md:grid-cols-2');
+                cardsGrid.classList.remove('grid-cols-1', 'max-w-3xl');
+                postControls.classList.add('hidden');
+            }
+
+            [0, 1].forEach(idx => {
+                const opt = state.options[idx];
+                const cardEl = document.getElementById(`choice-card-${idx}`);
+                const visualEl = document.getElementById(`card-visual-${idx}`);
+                const labelEl = document.getElementById(`card-label-${idx}`);
+                const badgeEl = document.getElementById(`selected-badge-${idx}`);
+                const theme = COLOR_THEMES[opt.color] || COLOR_THEMES.blue;
+
+                cardEl.className = 'choice-card group relative flex flex-col items-center justify-center rounded-[2.5rem] border-[6px] p-6 sm:p-10 shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-8 focus:ring-yellow-400 overflow-hidden';
+
+                const themeClasses = state.darkRoomMode ? theme.dark : theme.light;
+                cardEl.classList.add(...themeClasses.split(' '));
+
+                if (state.selectedIndex === null) {
+                    cardEl.classList.remove('hidden', 'selected-card-celebration');
+                    badgeEl.classList.add('hidden');
+                    badgeEl.classList.remove('flex');
+                } else if (state.selectedIndex === idx) {
+                    cardEl.classList.remove('hidden');
+                    cardEl.classList.add('selected-card-celebration', 'border-yellow-400');
+                    badgeEl.classList.remove('hidden');
+                    badgeEl.classList.add('flex');
+                } else {
+                    cardEl.classList.add('hidden');
+                }
+
+                // Render Visual (Uploaded Image or Emoji)
+                if (opt.image) {
+                    visualEl.innerHTML = `<img src="${opt.image}" alt="${opt.label}" class="max-h-full max-w-full object-contain rounded-3xl shadow-md pointer-events-none">`;
+                } else {
+                    visualEl.innerHTML = `<span class="text-8xl sm:text-9xl md:text-[10rem] leading-none select-none pointer-events-none">${opt.emoji}</span>`;
+                }
+
+                // Render Label
+                labelEl.textContent = opt.label;
+                cardEl.setAttribute('aria-label', opt.label);
+            });
+
+            lucide.createIcons();
+        }
+
+        function handleChoiceSelection(index) {
+            if (state.selectedIndex !== null) return;
+
+            state.selectedIndex = index;
+            renderApp();
+
+            const chosenCard = document.getElementById(`choice-card-${index}`);
+            spawnCelebrationStars(chosenCard);
+            triggerAuditoryFeedback(index);
+
+            if (autoResetTimerId) clearTimeout(autoResetTimerId);
+            if (state.autoResetTime > 0) {
+                autoResetTimerId = setTimeout(() => {
+                    resetChoice();
+                }, state.autoResetTime);
+            }
+        }
+
+        function resetChoice() {
+            if (autoResetTimerId) {
+                clearTimeout(autoResetTimerId);
+                autoResetTimerId = null;
+            }
+            if (activeVoiceAudio) {
+                activeVoiceAudio.pause();
+                activeVoiceAudio.currentTime = 0;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            state.selectedIndex = null;
+            renderApp();
+        }
+
+        // =========================================================================
+        // 4. DWELL / HOLD INTERACTION & KEYBOARD/SWITCH ACCESS
+        // =========================================================================
+        let dwellTimers = [null, null];
+
+        function startDwell(index) {
+            if (state.selectedIndex !== null) return;
+            ensureAudioContext();
+
+            if (state.dwellTime <= 0) {
+                handleChoiceSelection(index);
+                return;
+            }
+
+            const bar = document.getElementById(`dwell-bar-${index}`);
+            bar.style.transitionDuration = '0ms';
+            bar.style.width = '0%';
+
+            void bar.offsetWidth;
+
+            bar.style.transitionDuration = `${state.dwellTime}ms`;
+            bar.style.width = '100%';
+
+            dwellTimers[index] = setTimeout(() => {
+                cancelDwell(index);
+                handleChoiceSelection(index);
+            }, state.dwellTime);
+        }
+
+        function cancelDwell(index) {
+            if (dwellTimers[index]) {
+                clearTimeout(dwellTimers[index]);
+                dwellTimers[index] = null;
+            }
+            const bar = document.getElementById(`dwell-bar-${index}`);
+            if (bar) {
+                bar.style.transitionDuration = '150ms';
+                bar.style.width = '0%';
+            }
+        }
+
+        [0, 1].forEach(idx => {
+            const card = document.getElementById(`choice-card-${idx}`);
+
+            card.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0 && e.pointerType === 'mouse') return;
+                startDwell(idx);
+            });
+
+            card.addEventListener('pointerup', () => cancelDwell(idx));
+            card.addEventListener('pointerleave', () => cancelDwell(idx));
+            card.addEventListener('pointercancel', () => cancelDwell(idx));
+
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleChoiceSelection(idx);
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const modalOpen = !document.getElementById('settings-modal').classList.contains('hidden');
+            if (modalOpen) return;
+
+            if (state.selectedIndex === null) {
+                if (e.key === 'ArrowRight' || e.key === '1') {
+                    e.preventDefault();
+                    handleChoiceSelection(0);
+                } else if (e.key === 'ArrowLeft' || e.key === '2') {
+                    e.preventDefault();
+                    handleChoiceSelection(1);
+                }
+            } else {
+                if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'r' || e.key === 'R') {
+                    resetChoice();
+                }
+            }
+        });
+
+        // =========================================================================
+        // 5. TEACHER SETTINGS MODAL & TEACHER VOICE RECORDING
+        // =========================================================================
+        const settingsModal = document.getElementById('settings-modal');
+        const btnSettings = document.getElementById('btn-open-settings');
+        const btnCloseSettings = document.getElementById('btn-close-settings');
+        const btnSaveSettings = document.getElementById('btn-save-settings');
+
+        let tempOptions = JSON.parse(JSON.stringify(state.options));
+
+        function populateSettingsUI() {
+            tempOptions = JSON.parse(JSON.stringify(state.options));
+
+            // 1. Presets
+            const presetsGrid = document.getElementById('presets-grid');
+            presetsGrid.innerHTML = '';
+            LESSON_PRESETS.forEach(preset => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'flex flex-col items-center justify-center p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all text-center shadow-sm cursor-pointer';
+                btn.innerHTML = `
+                    <div class="text-xl mb-1">${preset.opt1.emoji} / ${preset.opt2.emoji}</div>
+                    <div class="text-xs font-bold text-slate-800">${preset.title}</div>
+                `;
+                btn.addEventListener('click', () => {
+                    document.getElementById('input-question').value = preset.question;
+                    tempOptions[0] = { ...preset.opt1, audio: null };
+                    tempOptions[1] = { ...preset.opt2, audio: null };
+                    syncOptionEditors();
+                });
+                presetsGrid.appendChild(btn);
+            });
+
+            // 2. General fields
+            document.getElementById('input-question').value = state.question;
+            document.getElementById('toggle-dark-room').checked = state.darkRoomMode;
+            document.getElementById('select-feedback-sound').value = state.feedbackSound;
+            document.getElementById('select-dwell-time').value = String(state.dwellTime);
+            document.getElementById('select-auto-reset').value = String(state.autoResetTime);
+
+            syncOptionEditors();
+            lucide.createIcons();
+        }
+
+        function syncOptionEditors() {
+            [0, 1].forEach(idx => {
+                const num = idx + 1;
+                const opt = tempOptions[idx];
+
+                const labelInput = document.getElementById(`edit-label-${num}`);
+                labelInput.value = opt.label;
+                labelInput.oninput = (e) => {
+                    tempOptions[idx].label = e.target.value;
+                };
+
+                // Emoji Picker
+                const emojiContainer = document.getElementById(`emoji-picker-${num}`);
+                emojiContainer.innerHTML = '';
+                EMOJI_LIBRARY.forEach(em => {
+                    const emBtn = document.createElement('button');
+                    emBtn.type = 'button';
+                    const isSelected = !opt.image && opt.emoji === em;
+                    emBtn.className = `text-2xl p-1.5 rounded-lg hover:bg-slate-100 transition-all cursor-pointer ${isSelected ? 'bg-indigo-100 ring-2 ring-indigo-500 scale-110' : ''}`;
+                    emBtn.textContent = em;
+                    emBtn.addEventListener('click', () => {
+                        tempOptions[idx].emoji = em;
+                        tempOptions[idx].image = null;
+                        syncOptionEditors();
+                    });
+                    emojiContainer.appendChild(emBtn);
+                });
+
+                // Clear Image Button visibility
+                const clearImgBtn = document.getElementById(`clear-img-${num}`);
+                if (opt.image) {
+                    clearImgBtn.classList.remove('hidden');
+                } else {
+                    clearImgBtn.classList.add('hidden');
+                }
+
+                // Voice Recording Controls visibility & status
+                const playRecBtn = document.getElementById(`btn-play-rec-${num}`);
+                const delRecBtn = document.getElementById(`btn-del-rec-${num}`);
+                const recStatus = document.getElementById(`rec-status-${num}`);
+                if (opt.audio) {
+                    playRecBtn.classList.remove('hidden');
+                    playRecBtn.classList.add('flex');
+                    delRecBtn.classList.remove('hidden');
+                    delRecBtn.classList.add('flex');
+                    recStatus.textContent = '✅ נשמרה הקלטה אישית של המורה';
+                    recStatus.className = 'text-xs font-bold text-emerald-700';
+                } else {
+                    playRecBtn.classList.add('hidden');
+                    playRecBtn.classList.remove('flex');
+                    delRecBtn.classList.add('hidden');
+                    delRecBtn.classList.remove('flex');
+                    recStatus.textContent = 'לא נשמרה הקלטה (יושמע קול אוטומטי)';
+                    recStatus.className = 'text-xs text-slate-500';
+                }
+
+                // Color Picker
+                const colorContainer = document.getElementById(`color-picker-${num}`);
+                colorContainer.innerHTML = '';
+                Object.entries(COLOR_THEMES).forEach(([key, themeObj]) => {
+                    const cBtn = document.createElement('button');
+                    cBtn.type = 'button';
+                    const isSelected = opt.color === key;
+                    cBtn.className = `w-9 h-9 rounded-full ${themeObj.swatch} transition-transform cursor-pointer ${isSelected ? 'ring-4 ring-offset-2 ring-slate-800 scale-110' : 'opacity-80 hover:opacity-100'}`;
+                    cBtn.title = themeObj.name;
+                    cBtn.addEventListener('click', () => {
+                        tempOptions[idx].color = key;
+                        syncOptionEditors();
+                    });
+                    colorContainer.appendChild(cBtn);
+                });
+            });
+            lucide.createIcons();
+        }
+
+        // Image Upload Handling
+        [0, 1].forEach(idx => {
+            const num = idx + 1;
+            const fileInput = document.getElementById(`upload-img-${num}`);
+            const clearBtn = document.getElementById(`clear-img-${num}`);
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_SIZE = 500;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height && width > MAX_SIZE) {
+                            height *= MAX_SIZE / width;
+                            width = MAX_SIZE;
+                        } else if (height > MAX_SIZE) {
+                            width *= MAX_SIZE / height;
+                            height = MAX_SIZE;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        tempOptions[idx].image = canvas.toDataURL('image/jpeg', 0.85);
+                        syncOptionEditors();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+                fileInput.value = '';
+            });
+
+            clearBtn.addEventListener('click', () => {
+                tempOptions[idx].image = null;
+                syncOptionEditors();
+            });
+        });
+
+        // Teacher Voice Recording Logic (MediaRecorder API)
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let activeRecordingIndex = null;
+        let recordingTimeoutId = null;
+
+        function stopActiveRecording() {
+            if (recordingTimeoutId) {
+                clearTimeout(recordingTimeoutId);
+                recordingTimeoutId = null;
+            }
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        [0, 1].forEach(idx => {
+            const num = idx + 1;
+            const btnRecord = document.getElementById(`btn-record-${num}`);
+            const recordText = document.getElementById(`record-text-${num}`);
+            const btnPlay = document.getElementById(`btn-play-rec-${num}`);
+            const btnDel = document.getElementById(`btn-del-rec-${num}`);
+            const recStatus = document.getElementById(`rec-status-${num}`);
+
+            btnRecord.addEventListener('click', async () => {
+                if (mediaRecorder && mediaRecorder.state === 'recording' && activeRecordingIndex === idx) {
+                    stopActiveRecording();
+                    return;
+                }
+
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    stopActiveRecording();
+                }
+
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recordedChunks = [];
+                    activeRecordingIndex = idx;
+
+                    mediaRecorder = new MediaRecorder(stream);
+
+                    mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) {
+                            recordedChunks.push(e.data);
+                        }
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        stream.getTracks().forEach(track => track.stop());
+
+                        btnRecord.classList.remove('animate-pulse', 'bg-red-800');
+                        btnRecord.classList.add('bg-rose-600');
+                        recordText.textContent = 'הקלט קול';
+
+                        if (recordedChunks.length > 0) {
+                            const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                            const reader = new FileReader();
+                            reader.onloadend = () => {
+                                tempOptions[idx].audio = reader.result;
+                                syncOptionEditors();
+                            };
+                            reader.readAsDataURL(blob);
+                        }
+                        activeRecordingIndex = null;
+                    };
+
+                    mediaRecorder.start();
+
+                    btnRecord.classList.remove('bg-rose-600');
+                    btnRecord.classList.add('animate-pulse', 'bg-red-800');
+                    recordText.textContent = 'עצור הקלטה ⏹';
+                    recStatus.textContent = '🔴 מקליט כעת... דבר למיקרופון (עד 8 שניות)';
+                    recStatus.className = 'text-xs font-bold text-rose-600';
+
+                    recordingTimeoutId = setTimeout(() => {
+                        if (mediaRecorder && mediaRecorder.state === 'recording') {
+                            stopActiveRecording();
+                        }
+                    }, 8000);
+
+                } catch (err) {
+                    console.error('Microphone access denied or unavailable:', err);
+                    recStatus.textContent = '⚠️ לא ניתן לגשת למיקרופון. אנא אשר הרשאת מיקרופון בדפדפן.';
+                    recStatus.className = 'text-xs font-bold text-amber-700';
+                }
+            });
+
+            btnPlay.addEventListener('click', () => {
+                if (tempOptions[idx].audio) {
+                    const previewAudio = new Audio(tempOptions[idx].audio);
+                    previewAudio.play().catch(e => console.warn(e));
+                }
+            });
+
+            btnDel.addEventListener('click', () => {
+                tempOptions[idx].audio = null;
+                syncOptionEditors();
+            });
+        });
+
+        function openSettings() {
+            populateSettingsUI();
+            settingsModal.classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            stopActiveRecording();
+            settingsModal.classList.add('hidden');
+        }
+
+        btnSettings.addEventListener('click', openSettings);
+        btnCloseSettings.addEventListener('click', closeSettings);
+
+        btnSaveSettings.addEventListener('click', () => {
+            stopActiveRecording();
+            state.question = document.getElementById('input-question').value.trim();
+            state.darkRoomMode = document.getElementById('toggle-dark-room').checked;
+            state.feedbackSound = document.getElementById('select-feedback-sound').value;
+            state.dwellTime = parseInt(document.getElementById('select-dwell-time').value, 10) || 0;
+            state.autoResetTime = parseInt(document.getElementById('select-auto-reset').value, 10) || 0;
+            state.options = [
+                { ...tempOptions[0], label: tempOptions[0].label.trim() || 'אפשרות 1' },
+                { ...tempOptions[1], label: tempOptions[1].label.trim() || 'אפשרות 2' }
+            ];
+            state.selectedIndex = null;
+
+            saveState();
+            renderApp();
+            closeSettings();
+        });
+
+        // Quick Toolbar Buttons
+        document.getElementById('btn-quick-dark').addEventListener('click', () => {
+            state.darkRoomMode = !state.darkRoomMode;
+            saveState();
+            renderApp();
+        });
+
+        document.getElementById('btn-reset-top').addEventListener('click', resetChoice);
+        document.getElementById('btn-new-choice').addEventListener('click', resetChoice);
+
+        document.getElementById('btn-replay-feedback').addEventListener('click', () => {
+            if (state.selectedIndex !== null) {
+                const chosenCard = document.getElementById(`choice-card-${state.selectedIndex}`);
+                spawnCelebrationStars(chosenCard);
+                triggerAuditoryFeedback(state.selectedIndex);
+            }
+        });
+
+        // Initial Render on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            renderApp();
+        });
+    </script>
+</body>
+</html>
