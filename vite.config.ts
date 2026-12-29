@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       injectRegister: "auto",
       manifest: {
-        name: "בחירה בין שתי אפשרויות",
-        short_name: "בחירה נגישה",
+        name: "תקשורת נגישה",
+        short_name: "תקשורת נגישה",
         description: "אפליקציית תקשורת ובחירה נגישה",
         lang: "he",
         dir: "rtl",
@@ -24,17 +24,17 @@ export default defineConfig({
         background_color: "#ffffff",
         icons: [
           {
-            src: "/icon-192.png",
+            src: "/icon-192x192.png",
             sizes: "192x192",
             type: "image/png",
           },
           {
-            src: "/icon-512.png",
+            src: "/icon-512x512.png",
             sizes: "512x512",
             type: "image/png",
           },
           {
-            src: "/icon-512-maskable.png",
+            src: "/icon-512x512-maskable.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
