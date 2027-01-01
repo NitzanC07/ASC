@@ -31,12 +31,25 @@ export function ChoiceCard({ index, option, selected, locked, dark, dwellTime, c
     timer.current = setTimeout(() => { cancel(); onChoose(index); }, dwellTime);
   }
   function keyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
-    if ((e.key === 'Enter' || e.key === ' ') && !locked) { e.preventDefault(); cancel(); onChoose(index); }
+    if (!['Enter', ' '].includes(e.key) || locked || activePointer.current !== null || e.repeat) return;
+    e.preventDefault();
+    ensureAudioContext();
+    activePointer.current = -1;
+    if (dwellTime <= 0) { activePointer.current = null; onChoose(index); return; }
+    setProgress(0); setAnimating(false);
+    requestAnimationFrame(() => { if (activePointer.current === -1) { setAnimating(true); setProgress(100); } });
+    timer.current = setTimeout(() => { cancel(); onChoose(index); }, dwellTime);
+  }
+  function keyUp(e: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (['Enter', ' '].includes(e.key) && activePointer.current === -1) {
+      e.preventDefault();
+      cancel();
+    }
   }
   const theme = colorThemes[option.color];
-  return <button type="button" id={`choice-card-${index}`} aria-label={option.label} onPointerDown={pointerDown}
+  return <button type="button" id={`choice-card-${index}`} aria-label={option.label} aria-pressed={selected} aria-disabled={locked && !selected} onPointerDown={pointerDown}
     onPointerUp={e => { if (activePointer.current === e.pointerId) cancel(); }}
-    onPointerCancel={cancel} onLostPointerCapture={cancel} onPointerLeave={cancel} onKeyDown={keyDown}
+    onPointerCancel={cancel} onLostPointerCapture={cancel} onPointerLeave={cancel} onKeyDown={keyDown} onKeyUp={keyUp}
     className={`choice-card group relative flex flex-col items-center justify-center rounded-[2.5rem] border-[6px] p-6 sm:p-10 shadow-xl transition-all duration-300 cursor-pointer focus:outline-none focus:ring-8 focus:ring-yellow-400 overflow-hidden min-h-[230px] ${dark ? theme.dark : theme.light} ${selected ? 'selected-card-celebration !border-yellow-400' : ''}`}>
       <div className="dwell-progress absolute bottom-0 right-0 h-4 bg-yellow-400 z-20" style={{ width: `${progress}%`, transitionDuration: animating ? `${dwellTime}ms` : '0ms' }} />
       <div className="flex-1 flex items-center justify-center w-full max-h-[55%] mb-4 transition-transform duration-300 group-hover:scale-105">

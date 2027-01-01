@@ -1,6 +1,7 @@
 import type { AppSettings, ChoiceOption, ChoicePair, FeedbackSound, ColorKey } from '../types';
 import { colorThemes } from '../data/colors';
 export const STORAGE_KEY = 'hospital_choice_app_v1'; // Compatible with the original implementation.
+export const MAX_STORED_JSON_BYTES = 4 * 1024 * 1024;
 export const DEFAULT_SETTINGS: AppSettings = {
   question: 'איזה כלי נגינה נבחר?', darkRoomMode: false, feedbackSound: 'both', dwellTime: 0, autoResetTime: 0,
   options: [{ label: 'גיטרה', emoji: '🎸', color: 'blue', image: null, audio: null }, { label: 'תוף', emoji: '🥁', color: 'yellow', image: null, audio: null }],
@@ -33,6 +34,14 @@ export function loadSettings(): AppSettings {
   } catch (error) { console.warn('Could not load saved settings', error); return DEFAULT_SETTINGS; }
 }
 export function saveSettings(settings: AppSettings): boolean {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); return true; }
+  try {
+    const raw = JSON.stringify(settings);
+    if (new Blob([raw]).size > MAX_STORED_JSON_BYTES) {
+      console.warn('Saved settings exceed the safe localStorage payload size');
+      return false;
+    }
+    localStorage.setItem(STORAGE_KEY, raw);
+    return true;
+  }
   catch (error) { console.warn('Could not save settings', error); return false; }
 }

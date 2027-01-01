@@ -9,16 +9,42 @@ export function TeacherSettings({ settings, onClose, onSave }: Props) {
   const [draft, setDraft] = useState<AppSettings>(() => cloneSettings(settings));
   const [busy, setBusy] = useState([false, false]);
   const dialog = useRef<HTMLDivElement>(null);
+  const busyRef = useRef(false);
   useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     dialog.current?.focus();
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape' && !busy.some(Boolean)) { e.stopPropagation(); onClose(); } }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !busyRef.current) { e.stopPropagation(); onClose(); return; }
+      if (e.key !== 'Tab' || !dialog.current) return;
+      const focusable = Array.from(dialog.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      ));
+      if (!focusable.length) { e.preventDefault(); dialog.current.focus(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, busy]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [onClose]);
   function changeOption(index: ChoiceIndex, option: ChoiceOption) {
     setDraft(prev => ({ ...prev, options: prev.options.map((old, i) => i === index ? option : old) as ChoicePair }));
   }
   const savingDisabled = busy.some(Boolean);
+  function setOptionBusy(index: ChoiceIndex, value: boolean) {
+    setBusy(prev => {
+      const next = prev.map((b, i) => i === index ? value : b) as [boolean, boolean];
+      busyRef.current = next.some(Boolean);
+      return next;
+    });
+  }
   function save() {
     if (savingDisabled) return;
     onSave({ ...draft, question: draft.question.trim(), options: [
@@ -34,7 +60,7 @@ export function TeacherSettings({ settings, onClose, onSave }: Props) {
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">{presets.map(preset => <button type="button" key={preset.title} disabled={savingDisabled} onClick={() => setDraft(prev => ({ ...prev, question: preset.question, options: [{ ...preset.options[0] }, { ...preset.options[1] }] }))} className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all text-center shadow-sm"><span className="text-xl mb-1">{preset.options[0].emoji} / {preset.options[1].emoji}</span><span className="text-xs font-bold text-slate-800">{preset.title}</span></button>)}</div>
         </section>
         <div><label htmlFor="question" className="block text-sm font-bold text-slate-700 mb-1.5">שאלת הבחירה בראש המסך (ניתן להשאיר ריק):</label><input id="question" type="text" placeholder="לדוגמה: איזה כלי נגינה נבחר?" value={draft.question} onChange={e => setDraft(prev => ({ ...prev, question: e.target.value }))} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-lg font-bold"/></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{([0, 1] as const).map(index => <OptionEditor key={index} index={index} option={draft.options[index]} onChange={option => changeOption(index, option)} onBusy={v => setBusy(prev => prev.map((b, i) => i === index ? v : b))}/>)}</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">{([0, 1] as const).map(index => <OptionEditor key={index} index={index} option={draft.options[index]} onChange={option => changeOption(index, option)} onBusy={v => setOptionBusy(index, v)}/>)}</div>
         <section className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
           <h3 className="text-base font-black text-slate-800 flex items-center gap-2"><Accessibility size={20} className="text-indigo-600"/>נגישות, תאורה ומשוב חושי:</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Header } from './components/ui/Header';
 import { ChoiceScreen } from './components/choice/ChoiceScreen';
 import { TeacherSettings } from './components/settings/TeacherSettings';
@@ -11,12 +12,29 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [warning, setWarning] = useState('');
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW({ immediate: true });
   const { selectedIndex, celebrationToken, choose, reset, replay } = useChoice(settings);
   useKeyboard(settingsOpen, selectedIndex, choose, reset);
   useEffect(() => { document.body.classList.toggle('dark-room', settings.darkRoomMode); return () => document.body.classList.remove('dark-room'); }, [settings.darkRoomMode]);
+  useEffect(() => {
+    const updateConnection = () => setOffline(!navigator.onLine);
+    window.addEventListener('online', updateConnection);
+    window.addEventListener('offline', updateConnection);
+    return () => {
+      window.removeEventListener('online', updateConnection);
+      window.removeEventListener('offline', updateConnection);
+    };
+  }, []);
   const save = useCallback((value: AppSettings) => {
-    setSettings(value); reset(); setSettingsOpen(false);
-    setWarning(saveSettings(value) ? '' : 'לא ניתן לשמור הגדרות בדפדפן. ייתכן שנגמר שטח האחסון.');
+    if (!saveSettings(value)) {
+      setWarning('לא ניתן לשמור הגדרות בדפדפן. הקובץ גדול מדי או שטח האחסון אזל.');
+      return;
+    }
+    setSettings(value);
+    reset();
+    setSettingsOpen(false);
+    setWarning('');
   }, [reset]);
   function toggleDark() {
     const updated = { ...settings, darkRoomMode: !settings.darkRoomMode };
@@ -28,6 +46,12 @@ export default function App() {
   }
   return <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 transition-colors duration-300">
     <Header dark={settings.darkRoomMode} onSettings={() => setSettingsOpen(true)} onDarkChange={toggleDark} onReset={reset}/>
+    {offline && <div role="status" className="bg-slate-800 text-white text-center p-2 font-bold">אין חיבור לאינטרנט — האפליקציה פועלת במצב לא מקוון</div>}
+    {needRefresh && <div role="alert" className="bg-indigo-700 text-white text-center p-3 font-bold flex items-center justify-center gap-3">
+      <span>גרסה חדשה זמינה.</span>
+      <button type="button" onClick={() => void updateServiceWorker(true)} className="px-4 py-1.5 rounded-xl bg-white text-indigo-800">עדכן עכשיו</button>
+      <button type="button" onClick={() => setNeedRefresh(false)} className="px-4 py-1.5 rounded-xl border border-white">לא עכשיו</button>
+    </div>}
     {warning && <div role="alert" className="bg-amber-100 text-amber-900 text-center p-2 font-bold">{warning}</div>}
     <ChoiceScreen settings={settings} selected={selectedIndex} celebrationToken={celebrationToken} onChoose={choose} onReset={reset} onReplay={doReplay}/>
     {settingsOpen && <TeacherSettings settings={settings} onClose={() => setSettingsOpen(false)} onSave={save}/>}

@@ -2,7 +2,18 @@
 export type RecordingHandle = { stop: () => void; result: Promise<string> };
 export async function startRecording(): Promise<RecordingHandle> {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('ההקלטה אינה נתמכת בדפדפן זה');
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (!window.isSecureContext) throw new Error('הקלטה דורשת HTTPS או localhost');
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (error) {
+    if (error instanceof DOMException) {
+      if (error.name === 'NotAllowedError' || error.name === 'SecurityError') throw new Error('ההרשאה למיקרופון נדחתה');
+      if (error.name === 'NotFoundError') throw new Error('לא נמצא מיקרופון במכשיר');
+      if (error.name === 'NotReadableError') throw new Error('המיקרופון נמצא בשימוש או אינו זמין');
+    }
+    throw error;
+  }
   let recorder: MediaRecorder;
   try { recorder = new MediaRecorder(stream); }
   catch (error) { stream.getTracks().forEach(track => track.stop()); throw error; }

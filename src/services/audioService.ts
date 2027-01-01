@@ -3,7 +3,15 @@ let audioContext: AudioContext | null = null;
 let currentVoice: HTMLAudioElement | null = null;
 let pendingVoice: ReturnType<typeof setTimeout> | null = null;
 export function ensureAudioContext(): void {
-  try { audioContext ??= new AudioContext(); if (audioContext.state === 'suspended') void audioContext.resume(); }
+  try {
+    if (!audioContext) {
+      const AudioContextConstructor = window.AudioContext
+        ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextConstructor) return;
+      audioContext = new AudioContextConstructor();
+    }
+    if (audioContext.state === 'suspended') void audioContext.resume();
+  }
   catch (error) { console.warn('Audio unavailable', error); }
 }
 export function stopFeedback(): void {
