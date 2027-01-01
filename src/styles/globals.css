@@ -26,6 +26,25 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+html.choice-lock,
+html.choice-lock body,
+html.choice-lock #root,
+html.choice-lock #root > div,
+body.choice-lock,
+body.choice-lock #root,
+body.choice-lock #root > div {
+  touch-action: none;
+  overflow: hidden;
+  overscroll-behavior: none;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: none;
+}
+
+body.choice-lock {
+  position: fixed;
+  inset: 0;
+}
+
 .choice-screen,
 .choice-card {
   touch-action: none;

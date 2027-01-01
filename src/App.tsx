@@ -18,6 +18,14 @@ export default function App() {
   useKeyboard(settingsOpen, selectedIndex, choose, reset);
   useEffect(() => { document.body.classList.toggle('dark-room', settings.darkRoomMode); return () => document.body.classList.remove('dark-room'); }, [settings.darkRoomMode]);
   useEffect(() => {
+    document.documentElement.classList.toggle('choice-lock', !settingsOpen);
+    document.body.classList.toggle('choice-lock', !settingsOpen);
+    return () => {
+      document.documentElement.classList.remove('choice-lock');
+      document.body.classList.remove('choice-lock');
+    };
+  }, [settingsOpen]);
+  useEffect(() => {
     const updateConnection = () => setOffline(!navigator.onLine);
     window.addEventListener('online', updateConnection);
     window.addEventListener('offline', updateConnection);
@@ -33,12 +41,22 @@ export default function App() {
       if (event.touches.length > 1) event.preventDefault();
     };
     const preventGesture = (event: Event) => event.preventDefault();
+    const preventWheelZoom = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) event.preventDefault();
+    };
+    const preventKeyboardZoom = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && ['+', '=', '-', '_', '0'].includes(event.key)) {
+        event.preventDefault();
+      }
+    };
 
     document.addEventListener('touchstart', preventMultiTouch, { passive: false });
     document.addEventListener('touchmove', preventMultiTouch, { passive: false });
     document.addEventListener('gesturestart', preventGesture, { passive: false });
     document.addEventListener('gesturechange', preventGesture, { passive: false });
     document.addEventListener('gestureend', preventGesture, { passive: false });
+    document.addEventListener('wheel', preventWheelZoom, { passive: false });
+    document.addEventListener('keydown', preventKeyboardZoom);
 
     return () => {
       document.removeEventListener('touchstart', preventMultiTouch);
@@ -46,6 +64,8 @@ export default function App() {
       document.removeEventListener('gesturestart', preventGesture);
       document.removeEventListener('gesturechange', preventGesture);
       document.removeEventListener('gestureend', preventGesture);
+      document.removeEventListener('wheel', preventWheelZoom);
+      document.removeEventListener('keydown', preventKeyboardZoom);
     };
   }, [settingsOpen]);
   const save = useCallback((value: AppSettings) => {
