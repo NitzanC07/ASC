@@ -3,7 +3,7 @@ import type { AppSettings, ChoiceIndex } from '../../types';
 import { ChoiceCard } from './ChoiceCard';
 type Props = { settings: AppSettings; selected: ChoiceIndex | null; celebrationToken: number; onChoose: (idx: ChoiceIndex) => void; onReset: () => void; onReplay: () => void };
 export function ChoiceScreen({ settings, selected, celebrationToken, onChoose, onReset, onReplay }: Props) {
-  return <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 relative overflow-hidden">
+  return <main className="choice-screen flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 relative overflow-hidden">
     {settings.question.trim() && <div className="w-full max-w-5xl text-center mb-4 sm:mb-8"><h1 className="question-banner text-2xl sm:text-4xl md:text-5xl font-black text-slate-800 tracking-tight leading-tight">{settings.question}</h1></div>}
     <div className={`w-full flex-1 max-h-[68vh] grid grid-cols-1 gap-6 sm:gap-10 items-stretch justify-center relative ${selected === null ? 'max-w-6xl md:grid-cols-2' : 'max-w-3xl'}`}>
       {([0, 1] as const).filter(idx => selected === null || idx === selected).map(idx => <ChoiceCard key={idx} index={idx} option={settings.options[idx]} selected={idx === selected} locked={selected !== null} dark={settings.darkRoomMode} dwellTime={settings.dwellTime} celebrationToken={celebrationToken} onChoose={onChoose}/>)}

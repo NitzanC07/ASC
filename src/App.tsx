@@ -26,6 +26,28 @@ export default function App() {
       window.removeEventListener('offline', updateConnection);
     };
   }, []);
+  useEffect(() => {
+    if (settingsOpen) return;
+
+    const preventMultiTouch = (event: TouchEvent) => {
+      if (event.touches.length > 1) event.preventDefault();
+    };
+    const preventGesture = (event: Event) => event.preventDefault();
+
+    document.addEventListener('touchstart', preventMultiTouch, { passive: false });
+    document.addEventListener('touchmove', preventMultiTouch, { passive: false });
+    document.addEventListener('gesturestart', preventGesture, { passive: false });
+    document.addEventListener('gesturechange', preventGesture, { passive: false });
+    document.addEventListener('gestureend', preventGesture, { passive: false });
+
+    return () => {
+      document.removeEventListener('touchstart', preventMultiTouch);
+      document.removeEventListener('touchmove', preventMultiTouch);
+      document.removeEventListener('gesturestart', preventGesture);
+      document.removeEventListener('gesturechange', preventGesture);
+      document.removeEventListener('gestureend', preventGesture);
+    };
+  }, [settingsOpen]);
   const save = useCallback((value: AppSettings) => {
     if (!saveSettings(value)) {
       setWarning('לא ניתן לשמור הגדרות בדפדפן. הקובץ גדול מדי או שטח האחסון אזל.');

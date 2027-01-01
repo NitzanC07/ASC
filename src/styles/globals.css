@@ -1,17 +1,126 @@
 @import "tailwindcss";
-body { font-family: 'Segoe UI', 'Noto Sans Hebrew', Arial, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; overflow-x: hidden; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px solid #eab308; outline-offset: 2px; }
-@keyframes pulseGlow { 0%,100% { transform: scale(1.03); box-shadow: 0 0 0 0 rgba(250,204,21,.7), 0 25px 50px -12px rgba(0,0,0,.35); } 50% { transform: scale(1.06); box-shadow: 0 0 0 22px rgba(250,204,21,0), 0 25px 50px -12px rgba(0,0,0,.45); } }
-@keyframes floatStar { 0% { opacity:0; transform:translateY(15px) scale(.5) rotate(0); } 30% { opacity:1; } 100% { opacity:0; transform:translateY(-90px) scale(1.3) rotate(45deg); } }
-.selected-card-celebration { animation: pulseGlow 1.8s infinite ease-in-out; }
-.star-particle { position: absolute; pointer-events: none; animation: floatStar 1.6s ease-out forwards; font-size: 2.5rem; z-index: 40; }
-.dwell-progress { transition: width linear; }
-body.dark-room, body.dark-room #root, body.dark-room #root > div { background-color: #000 !important; color: #fff !important; }
-body.dark-room .header-bar { background-color: #0a0a0a !important; border-bottom: 2px solid #262626 !important; }
-body.dark-room .question-banner { color: #fde047 !important; text-shadow: 0 0 18px rgba(253,224,71,.45); }
-::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
+  touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+.choice-screen,
+.choice-card {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.settings-dialog {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.settings-dialog-content {
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 4px solid #eab308;
+  outline-offset: 2px;
+}
+@keyframes pulseGlow {
+  0%,
+  100% {
+    transform: scale(1.03);
+    box-shadow:
+      0 0 0 0 rgba(250, 204, 21, 0.7),
+      0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow:
+      0 0 0 22px rgba(250, 204, 21, 0),
+      0 25px 50px -12px rgba(0, 0, 0, 0.45);
+  }
+}
+@keyframes floatStar {
+  0% {
+    opacity: 0;
+    transform: translateY(15px) scale(0.5) rotate(0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px) scale(1.3) rotate(45deg);
+  }
+}
+.selected-card-celebration {
+  animation: pulseGlow 1.8s infinite ease-in-out;
+}
+.star-particle {
+  position: absolute;
+  pointer-events: none;
+  animation: floatStar 1.6s ease-out forwards;
+  font-size: 2.5rem;
+  z-index: 40;
+}
+.dwell-progress {
+  transition: width linear;
+}
+body.dark-room,
+body.dark-room #root,
+body.dark-room #root > div {
+  background-color: #000 !important;
+  color: #fff !important;
+}
+body.dark-room .header-bar {
+  background-color: #0a0a0a !important;
+  border-bottom: 2px solid #262626 !important;
+}
+body.dark-room .question-banner {
+  color: #fde047 !important;
+  text-shadow: 0 0 18px rgba(253, 224, 71, 0.45);
+}
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

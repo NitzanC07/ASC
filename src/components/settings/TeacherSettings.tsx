@@ -52,10 +52,10 @@ export function TeacherSettings({ settings, onClose, onSave }: Props) {
       { ...draft.options[1], label: draft.options[1].label.trim() || 'אפשרות 2' },
     ] });
   }
-  return <div className="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6" onMouseDown={e => { if (e.target === e.currentTarget && !savingDisabled) onClose(); }}>
+  return <div className="settings-dialog fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6" onMouseDown={e => { if (e.target === e.currentTarget && !savingDisabled) onClose(); }}>
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="settings-title" tabIndex={-1} className="bg-white text-slate-900 w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 focus:outline-none">
       <div className="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between"><div className="flex items-center gap-3"><SlidersHorizontal size={24}/><h2 id="settings-title" className="text-xl sm:text-2xl font-black">הגדרות והתאמה אישית למורה</h2></div><button type="button" disabled={savingDisabled} onClick={onClose} title="סגור" aria-label="סגור" className="p-2 rounded-xl hover:bg-indigo-500 disabled:opacity-50"><X size={24}/></button></div>
-      <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+      <div className="settings-dialog-content p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
         <section className="bg-slate-50 p-4 rounded-2xl border border-slate-200"><h3 className="text-base font-black text-slate-800 mb-3 flex items-center gap-2"><Sparkles size={20} className="text-indigo-600"/>תבניות מוכנות לשיעור (לחיצה מהירה):</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">{presets.map(preset => <button type="button" key={preset.title} disabled={savingDisabled} onClick={() => setDraft(prev => ({ ...prev, question: preset.question, options: [{ ...preset.options[0] }, { ...preset.options[1] }] }))} className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all text-center shadow-sm"><span className="text-xl mb-1">{preset.options[0].emoji} / {preset.options[1].emoji}</span><span className="text-xs font-bold text-slate-800">{preset.title}</span></button>)}</div>
         </section>
