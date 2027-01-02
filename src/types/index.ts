@@ -12,3 +12,4 @@ export type AppSettings = {
   options: ChoicePair;
 };
 export type LessonPreset = { title: string; question: string; options: ChoicePair };
+
